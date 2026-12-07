@@ -1,44 +1,60 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { LogBox, StyleSheet } from 'react-native';
 import Screen from '../layout/Screen';
-import initialModules from '../../data/modules';
+import Icons from '../UI/Icons.js';
+import { Button, ButtonTray } from '../UI/Button.js';
+import ModuleList from '../entity/modules/ModuleList.js';
 
-const ModuleListScreen = () => {
-  // Initialisations ---------------
-  const modules = initialModules;
+import initialModules from '../../data/modules.js';
 
-  // Handlers ----------------------
-  const handleSelect = () => alert('Item selected');
+const ModuleListScreen = ({ navigation }) => {
+  // Initialisations ---------------------
+  LogBox.ignoreLogs(['Non-serializable values were found in the navigation state']);
 
-  // View --------------------------
+  // State -------------------------------
+  const [modules, setModules] = useState(initialModules);
+
+  // Handlers ----------------------------
+  const handleDelete = (module) =>
+    setModules(modules.filter((item) => item.ModuleID !== module.ModuleID));
+
+  const handleAdd = (module) => setModules([...modules, module]);
+
+  const handleModify = (updatedModule) =>
+    setModules(
+      modules.map((module) => (module.ModuleID === updatedModule.ModuleID ? updatedModule : module))
+    );
+
+  const onDelete = (module) => {
+    handleDelete(module);
+    navigation.goBack();
+  };
+
+  const onAdd = (module) => {
+    handleAdd(module);
+    navigation.goBack();
+  };
+
+  const onModify = (module) => {
+    handleModify(module);
+    navigation.replace('ModuleViewScreen', { module, onDelete, onModify });
+  };
+
+  const gotoViewScreen = (module) =>
+    navigation.navigate('ModuleViewScreen', { module, onDelete, onModify });
+  const gotoAddScreen = () => navigation.navigate('ModuleAddScreen', { onAdd });
+
+  // View --------------------------------
   return (
     <Screen>
-      <ScrollView style={styles.container}>
-        {modules.map((module) => {
-          return (
-            <Pressable key={module.ModuleCode} onPress={() => handleSelect()}>
-              <View style={styles.item}>
-                <Text style={styles.text}>
-                  {module.ModuleCode} {module.ModuleName}
-                </Text>
-              </View>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
+      <ButtonTray>
+        <Button label='Add' icon={<Icons.Add />} onClick={gotoAddScreen} />
+      </ButtonTray>
+      <ModuleList modules={modules} onSelect={gotoViewScreen} />
     </Screen>
   );
 };
 
-const styles = StyleSheet.create({
-  container: {},
-  item: {
-    paddingVertical: 15,
-    borderTopWidth: 1,
-    borderColor: 'lightgray',
-  },
-  text: {
-    fontSize: 16,
-  },
-});
+const styles = StyleSheet.create({});
 
 export default ModuleListScreen;
